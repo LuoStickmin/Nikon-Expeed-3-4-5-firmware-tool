@@ -2,8 +2,8 @@
 
 > Recorded: 2026-11-20 (2026-11-30: added the independent digest check from issue #3)  
 > Source: [noahengelking/nikon-d7500-firmware-notes](https://github.com/noahengelking/nikon-d7500-firmware-notes),
-> validation report [issue #2](https://github.com/LuoStickmin/Nikon-Expeed-4-and-5-firmware-tool/issues/2),
-> independent re-check [issue #3](https://github.com/LuoStickmin/Nikon-Expeed-4-and-5-firmware-tool/issues/3)  
+> validation report [issue #2](https://github.com/LuoStickmin/Nikon-Expeed-3-4-5-firmware-tool/issues/2),
+> independent re-check [issue #3](https://github.com/LuoStickmin/Nikon-Expeed-3-4-5-firmware-tool/issues/3)  
 > Nature: a cross-check record, not new key or firmware work. The other repository ships
 > no firmware, decrypted modules, XOR tables or flashable images — only method, offsets and
 > check values; the `K8` was published by its author in issue #2.
@@ -22,7 +22,7 @@ On 2026-11-29, another reporter (Hiburger) independently ran
 `header[0:20] == SHA1(dec_body ‖ K8)` is **True** (`K8 = DC73A05066D1868C`), while the
 negative controls `SHA1(dec_body)` and `SHA1(enc_body ‖ K8)` do not match. This closes
 the "digest never checked against a real header" caution in §2
-([issue #3](https://github.com/LuoStickmin/Nikon-Expeed-4-and-5-firmware-tool/issues/3));
+([issue #3](https://github.com/LuoStickmin/Nikon-Expeed-3-4-5-firmware-tool/issues/3));
 neither side has **flashed** a camera, and a self-consistent container still does not prove
 the camera accepts a modified image.
 
@@ -58,7 +58,7 @@ The `K8` is public via the issue and is now stored in
    `DC73A05066D1868C` (index `0x44` / step `0x3B`); the same generator and `keys/t1.hex`
    reproduce it, and that generator also reproduces the recorded D850 and D3400 keys, so
    the value went into `keys/d7500_0112_k8.json`. On 2026-11-29,
-   [issue #3](https://github.com/LuoStickmin/Nikon-Expeed-4-and-5-firmware-tool/issues/3)
+   [issue #3](https://github.com/LuoStickmin/Nikon-Expeed-3-4-5-firmware-tool/issues/3)
    independently verified `header[0:20] == SHA1(dec_body ‖ K8)` is **True** on a real
    C 1.12 image, with negative controls `SHA1(dec_body)` / `SHA1(enc_body ‖ K8)` both
    failing, and `--selftest` producing byte-identical output; that image's
@@ -96,7 +96,7 @@ Expect `header=0x20 count=3`, `dirsize=144`, modules `a1450_011100.bin` /
 `_wma_ver01.11.00` / `b1450_112.bin`, and both CRC levels passing; a following
 `repack_firmware.py --k8 keys/ --selftest` then checks the header digest. This machine still
 does not have the image, so those steps are not repeated here; on 2026-11-29,
-[issue #3](https://github.com/LuoStickmin/Nikon-Expeed-4-and-5-firmware-tool/issues/3)
+[issue #3](https://github.com/LuoStickmin/Nikon-Expeed-3-4-5-firmware-tool/issues/3)
 completed them on a real C1.12 image: byte-identical `--selftest` output, directory/CRCs pass,
 `header[0:20] == SHA1(dec_body ‖ K8)` is True (`K8 = DC73A05066D1868C`), and
 `header[0x14:0x20] = f0b986d533e3684db4eaf402`. **No camera was flashed.**
@@ -115,7 +115,7 @@ completed them on a real C1.12 image: byte-identical `--selftest` output, direct
 ## 5. References
 
 - [noahengelking/nikon-d7500-firmware-notes](https://github.com/noahengelking/nikon-d7500-firmware-notes) (README / FINDINGS / METHOD / LEGAL)
-- [issue #2: D7500 0112 validation report](https://github.com/LuoStickmin/Nikon-Expeed-4-and-5-firmware-tool/issues/2)
-- [issue #3: D7500 0112 independent re-check (digest verification)](https://github.com/LuoStickmin/Nikon-Expeed-4-and-5-firmware-tool/issues/3)
+- [issue #2: D7500 0112 validation report](https://github.com/LuoStickmin/Nikon-Expeed-3-4-5-firmware-tool/issues/2)
+- [issue #3: D7500 0112 independent re-check (digest verification)](https://github.com/LuoStickmin/Nikon-Expeed-3-4-5-firmware-tool/issues/3)
 - [docs/k8-dslr.en.md](k8-dslr.en.md) — the `K8` generator and its 65,536 candidates
 - [docs/different_packaging_models.en.md](different_packaging_models.en.md) — A/B wrappers and cross-project evidence

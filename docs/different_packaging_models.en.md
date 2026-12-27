@@ -87,7 +87,7 @@ end     BE16 package CRC + 14 × 0x00
 | D500 | C:1.40 | `66A13EE6A8573486` | [docs/k8-dslr.en.md](k8-dslr.en.md) |
 | D3400 | C:1.13 | `AF08FBDBB582B587` | [docs/k8-dslr.en.md](k8-dslr.en.md); external LV-timeout report in [d3400-wrapper-b.en.md](d3400-wrapper-b.en.md) §7.1 |
 | D5600 | C:1.20 | `6FA0738BE53A7DE7` | [docs/k8-dslr.en.md](k8-dslr.en.md) |
-| D7500 | C:1.10–1.12 | `DC73A05066D1868C` | [d7500-external-verification.en.md](d7500-external-verification.en.md), issue [#2](https://github.com/LuoStickmin/Nikon-Expeed-4-and-5-firmware-tool/issues/2), issue [#3](https://github.com/LuoStickmin/Nikon-Expeed-4-and-5-firmware-tool/issues/3) |
+| D7500 | C:1.10–1.12 | `DC73A05066D1868C` | [d7500-external-verification.en.md](d7500-external-verification.en.md), issue [#2](https://github.com/LuoStickmin/Nikon-Expeed-3-4-5-firmware-tool/issues/2), issue [#3](https://github.com/LuoStickmin/Nikon-Expeed-3-4-5-firmware-tool/issues/3) |
 
 Boundaries:
 

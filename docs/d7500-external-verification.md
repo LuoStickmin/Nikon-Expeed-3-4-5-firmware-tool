@@ -2,8 +2,8 @@
 
 > 记录日期：2026-11-20（2026-11-30 追加 issue #3 的独立摘要复核）  
 > 来源：[noahengelking/nikon-d7500-firmware-notes](https://github.com/noahengelking/nikon-d7500-firmware-notes)、
-> 验证回报 [issue #2](https://github.com/LuoStickmin/Nikon-Expeed-4-and-5-firmware-tool/issues/2)、
-> 独立复核 [issue #3](https://github.com/LuoStickmin/Nikon-Expeed-4-and-5-firmware-tool/issues/3)  
+> 验证回报 [issue #2](https://github.com/LuoStickmin/Nikon-Expeed-3-4-5-firmware-tool/issues/2)、
+> 独立复核 [issue #3](https://github.com/LuoStickmin/Nikon-Expeed-3-4-5-firmware-tool/issues/3)  
 > 性质：交叉比对记录，不是新的密钥/固件工作。对方仓库不含固件、解密模块、XOR 表与可刷镜像，
 > 只发布方法、偏移与校验值；`K8` 由作者在 issue #2 中公开。
 
@@ -19,7 +19,7 @@
 `repack_firmware.py --selftest`，并直接验证了
 `header[0:20] == SHA1(dec_body ‖ K8)` 为 **True**（`K8 = DC73A05066D1868C`），
 负面对照 `SHA1(dec_body)` 与 `SHA1(enc_body ‖ K8)` 均不匹配。该结果关闭了本文
-§2 中“摘要未经真实头部复核”的缺口（[issue #3](https://github.com/LuoStickmin/Nikon-Expeed-4-and-5-firmware-tool/issues/3)）；
+§2 中“摘要未经真实头部复核”的缺口（[issue #3](https://github.com/LuoStickmin/Nikon-Expeed-3-4-5-firmware-tool/issues/3)）；
 但双方仍都**没有刷机**，容器自洽不等于相机接受修改后的镜像。
 
 这份材料适合当 **D7500 的第三方旁证**，不适合当独立密钥来源：表哈希与上游回归值同源，
@@ -51,7 +51,7 @@
 2. **`K8` 已公开，摘要已由 issue #3 复核。** 对方在 issue #2 给出 `DC73A05066D1868C`
    （index `0x44` / step `0x3B`）；本仓库用 `keys/t1.hex` 与同一生成器复算一致
    （同一公式也能复现 D850、D3400 的既有值），因此写进 `keys/d7500_0112_k8.json`。
-   2026-11-29 的 [issue #3](https://github.com/LuoStickmin/Nikon-Expeed-4-and-5-firmware-tool/issues/3)
+   2026-11-29 的 [issue #3](https://github.com/LuoStickmin/Nikon-Expeed-3-4-5-firmware-tool/issues/3)
    在真实 C 1.12 镜像上独立验证 `header[0:20] == SHA1(dec_body ‖ K8)` 为 **True**，
    负面对照 `SHA1(dec_body)` / `SHA1(enc_body ‖ K8)` 均不匹配，`--selftest` 输出与输入
    逐字节相同；该镜像的 `header[0x14:0x20]` 为 `f0b986d533e3684db4eaf402`。这关闭了
@@ -85,7 +85,7 @@ python decrypt_dslr2.py --key key_all.json --firmware D7500_0112.bin --out D7500
 期望：`header=0x20 count=3`、`dirsize=144`，模块 `a1450_011100.bin` /
 `_wma_ver01.11.00` / `b1450_112.bin`，两级 CRC 全过；再跑
 `repack_firmware.py --k8 keys/ --selftest` 可验证头部摘要。本仓库作者本机仍没有该镜像，
-因此本节没有重复这两步；2026-11-29 的 [issue #3](https://github.com/LuoStickmin/Nikon-Expeed-4-and-5-firmware-tool/issues/3)
+因此本节没有重复这两步；2026-11-29 的 [issue #3](https://github.com/LuoStickmin/Nikon-Expeed-3-4-5-firmware-tool/issues/3)
 已在真实 C1.12 镜像上完成：`--selftest` 输出逐字节相同、目录/CRC 全过，
 `header[0:20] == SHA1(dec_body ‖ K8)` 为 True（`K8 = DC73A05066D1868C`），
 并给出 `header[0x14:0x20] = f0b986d533e3684db4eaf402`。**仍未刷机。**
@@ -101,7 +101,7 @@ python decrypt_dslr2.py --key key_all.json --firmware D7500_0112.bin --out D7500
 ## 5. 参考
 
 - [noahengelking/nikon-d7500-firmware-notes](https://github.com/noahengelking/nikon-d7500-firmware-notes)（README / FINDINGS / METHOD / LEGAL）
-- [issue #2：D7500 0112 验证回报](https://github.com/LuoStickmin/Nikon-Expeed-4-and-5-firmware-tool/issues/2)
-- [issue #3：D7500 0112 独立复核（摘要验证）](https://github.com/LuoStickmin/Nikon-Expeed-4-and-5-firmware-tool/issues/3)
+- [issue #2：D7500 0112 验证回报](https://github.com/LuoStickmin/Nikon-Expeed-3-4-5-firmware-tool/issues/2)
+- [issue #3：D7500 0112 独立复核（摘要验证）](https://github.com/LuoStickmin/Nikon-Expeed-3-4-5-firmware-tool/issues/3)
 - [docs/k8-dslr.md](k8-dslr.md) — `K8` 生成器与 65,536 组候选
 - [docs/different_packaging_models.md](different_packaging_models.md) — A/B 包装与跨项目证据

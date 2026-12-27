@@ -39,8 +39,8 @@
 仓库 **不附带固件二进制或样本**（见 `.gitignore`）。先拉取仓库；如果本地已有明文容器样本，可以先用它们跑通切片与静态分析：
 
 ```bash
-git clone https://github.com/LuoStickmin/Nikon-Expeed-4-and-5-firmware-tool.git
-cd Nikon-Expeed-4-and-5-firmware-tool
+git clone https://github.com/LuoStickmin/Nikon-Expeed-3-4-5-firmware-tool.git
+cd Nikon-Expeed-3-4-5-firmware-tool
 ```
 
 ```python
@@ -52,8 +52,8 @@ cd Nikon-Expeed-4-and-5-firmware-tool
 有加密镜像时：
 
 ```bash
-git clone https://github.com/LuoStickmin/Nikon-Expeed-4-and-5-firmware-tool.git
-cd Nikon-Expeed-4-and-5-firmware-tool
+git clone https://github.com/LuoStickmin/Nikon-Expeed-3-4-5-firmware-tool.git
+cd Nikon-Expeed-3-4-5-firmware-tool
 pip install numpy
 python decrypt_dslr2.py --key key_all.json --firmware <image>.bin --out <image>.dec
 ```
@@ -141,8 +141,8 @@ From lowest to highest barrier:
 The repository **does not ship firmware binaries or samples** (see `.gitignore`). Clone it first; if you already have plaintext container samples locally, use them to exercise carving and static analysis:
 
 ```bash
-git clone https://github.com/LuoStickmin/Nikon-Expeed-4-and-5-firmware-tool.git
-cd Nikon-Expeed-4-and-5-firmware-tool
+git clone https://github.com/LuoStickmin/Nikon-Expeed-3-4-5-firmware-tool.git
+cd Nikon-Expeed-3-4-5-firmware-tool
 ```
 
 ```python
@@ -154,8 +154,8 @@ Note: do not run `decrypt_dslr2.py` on plaintext containers (it double-XORs and 
 With an encrypted image:
 
 ```bash
-git clone https://github.com/LuoStickmin/Nikon-Expeed-4-and-5-firmware-tool.git
-cd Nikon-Expeed-4-and-5-firmware-tool
+git clone https://github.com/LuoStickmin/Nikon-Expeed-3-4-5-firmware-tool.git
+cd Nikon-Expeed-3-4-5-firmware-tool
 pip install numpy
 python decrypt_dslr2.py --key key_all.json --firmware <image>.bin --out <image>.dec
 ```

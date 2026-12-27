@@ -8,7 +8,7 @@
 
 | 机型 / Model | 固件版本 / Version | body 偏移 / offset | self_check 一致 / match | 回报者 / Reporter | issue |
 | --- | --- | --- | --- | --- | --- |
-| D7500 | C:1.12 | `0x20` | ✅ 一致 / match | [noahengelking](https://github.com/noahengelking) | [#2](https://github.com/LuoStickmin/Nikon-Expeed-4-and-5-firmware-tool/issues/2) |
+| D7500 | C:1.12 | `0x20` | ✅ 一致 / match | [noahengelking](https://github.com/noahengelking) | [#2](https://github.com/LuoStickmin/Nikon-Expeed-3-4-5-firmware-tool/issues/2) |
 | D7500 | C:1.11 | `0x20` | ✅ 一致 / match | noahengelking | #2 |
 | D7500 | C:1.10 | `0x20` | ✅ 一致 / match | noahengelking | #2 |
 
@@ -23,7 +23,7 @@ same image are listed here instead of adding duplicate version rows.
 
 | 机型 / Model | 版本 / Version | 复核内容 / Check | 回报者 / Reporter | issue |
 | --- | --- | --- | --- | --- |
-| D7500 | C:1.12（与 #2 同一镜像 / same image as #2） | 独立跑通 `repack_firmware.py --selftest`（输出逐字节相同、目录/CRC 全过）；`header[0:20] == SHA1(dec_body‖K8)` 为 True（`K8=DC73A05066D1868C`）；负面对照 `SHA1(dec_body)` / `SHA1(enc_body‖K8)` 均不匹配；**未刷机** | [Hiburger](https://github.com/Hiburger) | [#3](https://github.com/LuoStickmin/Nikon-Expeed-4-and-5-firmware-tool/issues/3) |
+| D7500 | C:1.12（与 #2 同一镜像 / same image as #2） | 独立跑通 `repack_firmware.py --selftest`（输出逐字节相同、目录/CRC 全过）；`header[0:20] == SHA1(dec_body‖K8)` 为 True（`K8=DC73A05066D1868C`）；负面对照 `SHA1(dec_body)` / `SHA1(enc_body‖K8)` 均不匹配；**未刷机** | [Hiburger](https://github.com/Hiburger) | [#3](https://github.com/LuoStickmin/Nikon-Expeed-3-4-5-firmware-tool/issues/3) |
 
 > issue #3 关闭了 [docs/d7500-external-verification.md](docs/d7500-external-verification.md) §2 的
 > “摘要未经本机复核”一项；它不改变 `--selftest` 的边界——容器自洽仍不等于相机接受修改镜像。
@@ -65,7 +65,7 @@ if the three `self_check` lines match README §4.1, it is eligible.
 
 | Model | Firmware version | body offset | self_check match | Reporter | issue |
 | --- | --- | --- | --- | --- | --- |
-| D7500 | C:1.12 | `0x20` | ✅ match | [noahengelking](https://github.com/noahengelking) | [#2](https://github.com/LuoStickmin/Nikon-Expeed-4-and-5-firmware-tool/issues/2) |
+| D7500 | C:1.12 | `0x20` | ✅ match | [noahengelking](https://github.com/noahengelking) | [#2](https://github.com/LuoStickmin/Nikon-Expeed-3-4-5-firmware-tool/issues/2) |
 | D7500 | C:1.11 | `0x20` | ✅ match | noahengelking | #2 |
 | D7500 | C:1.10 | `0x20` | ✅ match | noahengelking | #2 |
 
@@ -80,7 +80,7 @@ same image are listed here instead of adding duplicate version rows.
 
 | Model | Version | Check | Reporter | issue |
 | --- | --- | --- | --- | --- |
-| D7500 | C:1.12 (same image as #2) | Independent `repack_firmware.py --selftest` run (byte-identical output, directory/CRCs pass); `header[0:20] == SHA1(dec_body‖K8)` is True (`K8=DC73A05066D1868C`); negative controls `SHA1(dec_body)` / `SHA1(enc_body‖K8)` do not match; **not flashed** | [Hiburger](https://github.com/Hiburger) | [#3](https://github.com/LuoStickmin/Nikon-Expeed-4-and-5-firmware-tool/issues/3) |
+| D7500 | C:1.12 (same image as #2) | Independent `repack_firmware.py --selftest` run (byte-identical output, directory/CRCs pass); `header[0:20] == SHA1(dec_body‖K8)` is True (`K8=DC73A05066D1868C`); negative controls `SHA1(dec_body)` / `SHA1(enc_body‖K8)` do not match; **not flashed** | [Hiburger](https://github.com/Hiburger) | [#3](https://github.com/LuoStickmin/Nikon-Expeed-3-4-5-firmware-tool/issues/3) |
 
 > Issue #3 closes the "digest not re-checked" caution in
 > [docs/d7500-external-verification.en.md](docs/d7500-external-verification.en.md) §2; it does not

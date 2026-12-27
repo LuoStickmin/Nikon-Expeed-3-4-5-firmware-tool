@@ -20,9 +20,9 @@ value, so the keystreams are equivalent). The result is judged by identical K8,
 not by how many parameter sets coincide.
 
 \* The D7500 row is an external report
-([issue #2](https://github.com/LuoStickmin/Nikon-Expeed-4-and-5-firmware-tool/issues/2)):
+([issue #2](https://github.com/LuoStickmin/Nikon-Expeed-3-4-5-firmware-tool/issues/2)):
 no 65,536 search was run here; the value only reproduces with the same generator and
-`keys/t1.hex`. [Issue #3](https://github.com/LuoStickmin/Nikon-Expeed-4-and-5-firmware-tool/issues/3)
+`keys/t1.hex`. [Issue #3](https://github.com/LuoStickmin/Nikon-Expeed-3-4-5-firmware-tool/issues/3)
 has since verified the digest on a real C1.12 image.
 
 The wrapper-B header digest is, per the upstream definition:
@@ -124,7 +124,7 @@ python repack_firmware.py --firmware D3400_0113.bin --out out.bin ^
   other versions (D850 `0101`, D500 `0101`/`0111`, …) need their own 65,536 search.
   An external D7500 project reports one `K8` (`DC73A05066D1868C`, issue #2) validating
   C 1.10/1.11/1.12, and
-  [issue #3](https://github.com/LuoStickmin/Nikon-Expeed-4-and-5-firmware-tool/issues/3)
+  [issue #3](https://github.com/LuoStickmin/Nikon-Expeed-3-4-5-firmware-tool/issues/3)
   verified the digest on a real C1.12 image; see
   [d7500-external-verification.en.md](d7500-external-verification.en.md).
 - **D3400 external use**: a 2026-11 Discord report says the `K8` was used to modify the

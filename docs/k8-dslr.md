@@ -18,9 +18,9 @@
 \* D5600 的 3 组命中给出的是**同一个 K8**（`3B`/`6E`/`CE` 的 `T1` 值相同，keystream
 等价）。判定标准是 K8 相同，而不是参数组合数。
 
-\* D7500 一行来自外部回报（[issue #2](https://github.com/LuoStickmin/Nikon-Expeed-4-and-5-firmware-tool/issues/2)）：
+\* D7500 一行来自外部回报（[issue #2](https://github.com/LuoStickmin/Nikon-Expeed-3-4-5-firmware-tool/issues/2)）：
 本仓库没有跑 65,536 搜索，只用 `keys/t1.hex` 与同一生成器复算，K8 一致；
-[issue #3](https://github.com/LuoStickmin/Nikon-Expeed-4-and-5-firmware-tool/issues/3)
+[issue #3](https://github.com/LuoStickmin/Nikon-Expeed-3-4-5-firmware-tool/issues/3)
 已在真实 C1.12 镜像上复核摘要。
 
 包装 B 的头部摘要按上游定义：
@@ -114,7 +114,7 @@ python repack_firmware.py --firmware D3400_0113.bin --out out.bin ^
 - **同机型不同版本是否共用 K8：本仓库未验证**。本表每个机型只解了一个版本；D850 的
   `0101`、D500 的 `0101/0111` 等需要各自再跑一次 65,536 搜索。外部 D7500 项目报告
   同一个 `K8` 通过 C 1.10/1.11/1.12（`DC73A05066D1868C`，见 issue #2），且
-  [issue #3](https://github.com/LuoStickmin/Nikon-Expeed-4-and-5-firmware-tool/issues/3)
+  [issue #3](https://github.com/LuoStickmin/Nikon-Expeed-3-4-5-firmware-tool/issues/3)
   已在真实 C1.12 镜像上复核摘要为 True，见
   [d7500-external-verification.md](d7500-external-verification.md)。
 - **D3400 的外部使用**：2026-11 的 Discord 报告称用该 `K8` 修改 LV 超时时长成功；这是
