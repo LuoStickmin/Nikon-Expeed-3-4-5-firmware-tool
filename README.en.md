@@ -263,6 +263,8 @@ But it must be emphasized: **CRC is an integrity check, not a signature.** "Stru
 
 The nine Expeed 3 rows (D4, D800, D800E, D600, D610, D3200, D5200, D7100, Df) were added on 2026-12-27. They are all wrapper A and decrypt with the same tables; both CRC levels pass and `repack_firmware.py --selftest` is bit-identical. Their **B module has two instruction sets** — ARM little-endian on D5200 / D7100, Fujitsu FR big-endian on the other seven — while all nine A modules are MIPS32 big-endian. Evidence and per-module table: [docs/e3-dslr.en.md](docs/e3-dslr.en.md). Decryption is identical for both groups — same `T1/T2/T3`, one XOR; the FR/ARM split only changes which disassembler you use afterwards (Ghidra `fr60:BE:16:default` for the seven FR images, Capstone for ARM).
 
+**Do the Fujitsu FR variants need separate decryption?** No. The seven FR images use the same `T1/T2/T3` XOR and pass the same checks as the ARM images; after the body XOR their B modules start directly with plain FR code (`9f 80 50 00 00 00` → `LDI:32 #0x50000000, R0`). There is no Fujitsu-specific key and no extra layer. Only the disassembler differs — use a FR60/FR81 SLEIGH language such as Ghidra's `fr60:BE:16:default`; Capstone covers ARM only. See [docs/e3-dslr.en.md](docs/e3-dslr.en.md) §3.3.
+
 `D3400` (0110/0113) and `D5600` (0120) are Expeed 4 wrapper-B samples: the wrapper is not a generation property. See [docs/d3400-wrapper-b.en.md](docs/d3400-wrapper-b.en.md) for the byte-level analysis.
 
 SHA-256 of the three tables (`key_all.json`'s `self_check`):

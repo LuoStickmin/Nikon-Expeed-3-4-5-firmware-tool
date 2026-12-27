@@ -262,6 +262,8 @@ c = argmax( cnt[c] + cnt[c ^ 0xFF] )     # 先选 0x00/0xFF 成对的峰
 
 上表新增的 9 行 Expeed 3 机型（D4、D800、D800E、D600、D610、D3200、D5200、D7100、Df）是 2026-12-27 补入的。它们全是包装 A，用同一套表即可解开，两级 CRC 全过，`repack_firmware.py --selftest` 逐字节相同。它们的 **B 模块分两种指令集**——D5200 / D7100 为小端 ARM，其余 7 款为大端富士通 FR；9 款 A 模块全为 MIPS32 大端。逐模块证据见 [docs/e3-dslr.md](docs/e3-dslr.md)。两类机型的解密完全相同（同一组 `T1/T2/T3`、一次 XOR）；FR/ARM 只影响解完之后的反汇编工具（7 款 FR 用 Ghidra 的 `fr60:BE:16:default`，ARM 可用 Capstone）。
 
+**富士通 FR 版要不要单独解密？** 不需要。7 款 FR 镜像与 ARM 镜像用同一组 `T1/T2/T3`、过同一套校验；body XOR 之后，B 模块开头直接就是明文 FR 代码（`9f 80 50 00 00 00` → `LDI:32 #0x50000000, R0`）。没有富士通专用密钥或额外解密层；不同的只是反汇编器：用 FR60/FR81 SLEIGH 语言（如 Ghidra 的 `fr60:BE:16:default`），Capstone 只覆盖 ARM。见 [docs/e3-dslr.md](docs/e3-dslr.md) §3.3。
+
 `D3400`（0110/0113）与 `D5600`（0120）是 Expeed 4 中的 B 样本：包装方式不是世代属性，逐字节分析见 [docs/d3400-wrapper-b.md](docs/d3400-wrapper-b.md)。
 
 三张表的 SHA-256（`key_all.json` 的 `self_check`）：
