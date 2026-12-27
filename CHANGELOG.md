@@ -9,6 +9,7 @@
 - 向 **Expeed 3** 下放：下载并验证了 9 款 Expeed 3 单反的最新官方固件（D4 1.11、D800/D800E 1.11、D600 1.04、D610 1.04、D3200 1.04、D5200 1.03、D7100 1.05、Df 1.03）。9 款全部是 packaging A，用 `key_all.json` 的同一套 `T1/T2/T3` 即可解开，目录、模块 CRC、包 CRC 全过；`repack_firmware.py --selftest` 9 款全部逐字节相同。`key_all.json` 的 `sources` / `validated` 加入 9 个文件（现为 21 款机型 / 31 个镜像）。
 - 记录 E3 的“两个版本”：D5200 与 D7100 的 B 主体是小端 ARM（5×`ldr pc,[pc,#0x18]` 向量表），其余 7 款为大端富士通 FR（`LDI:32 #0x50000000,R0`）；9 款 A 模块均为 MIPS32 大端。新增 [docs/e3-dslr.md](docs/e3-dslr.md)（[EN](docs/e3-dslr.en.md)）与 `e3_probe.py`。
 - 同步 README / README.en 的标题、badge、§1、§4.1 表（21 款 / 31 个版本）、§4.3 边界与 §7 计数，以及 `VALIDATION_MATRIX.md` 的回归记录条数。
+- 补充 Fujitsu FR 的 FAQ：7 款 FR 与 ARM / E4 / E5 共用同一条解密路径（同组 `T1/T2/T3`、一次 XOR），不需要 Fujitsu 专用密钥，也没有额外解密层；区别只在反汇编（FR 用 Ghidra 的 `fr60:BE:16:default`，Capstone 没有 FR 后端）。已写入 docs/e3-dslr.* §3.3、README §4.1 / 更新、`docs/different_packaging_models.*` 与 `e3_probe.py` 说明。
 
 ## 2026-11-30
 

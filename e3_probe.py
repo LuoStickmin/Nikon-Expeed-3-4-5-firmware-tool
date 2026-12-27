@@ -13,6 +13,11 @@ MIPS32 big-endian boot stub.  The B modules come in two instruction sets:
 The classification is a byte signature, not a disassembler: it looks at the
 first instruction bytes.  For the full evidence see docs/e3-dslr.en.md.
 
+Decryption does not differ between the two groups: both use the same one-pass
+XOR with key_all.json (no Fujitsu-specific key or extra layer).  The ISA only
+changes the disassembler for the decrypted bytes: a FR60/FR81 SLEIGH language
+for the FR group, Capstone for ARM.
+
 Usage
 -----
     python e3_probe.py --key key_all.json D5200_0103.bin D800_0111.bin

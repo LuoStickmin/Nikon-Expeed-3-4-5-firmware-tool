@@ -145,6 +145,27 @@ The two `LDI:8` immediates differ, but the first instruction is identical on all
 seven: a 16-bit big-endian FR encoding that a 32-bit ARM/MIPS decoder cannot
 produce sensibly.
 
+### 3.3 Do the Fujitsu FR variants need separate decryption?
+
+No. All seven FR images take the same one-pass decryption as the ARM models and
+as Expeed 4/5: the unchanged `T1` / `T2` / `T3` XOR tables from `key_all.json`.
+The resulting container passes the directory, module and package CRC checks, and
+the B module at that point already begins with the plain FR instructions above
+(`9f 80 50 00 00 00` …). There is no Fujitsu-specific key, no separate cipher and
+no extra wrapper to peel before reaching the FR code.
+
+What differs is the tool needed **after** decryption: the FR code needs a
+FR60/FR81 disassembler (we decoded the prologue with Ghidra's
+`fr60:BE:16:default` SLEIGH language). Capstone, used by the Expeed 4/5 ARM
+probes, has no FR backend. So "Fujitsu" changes the disassembler choice, not the
+decryption step.
+
+| Question | Answer |
+| --- | --- |
+| Fujitsu-specific XOR table or key? | No — same `T1/T2/T3`, same `key_all.json` |
+| Extra decryption layer before FR code? | None needed: after the body XOR the B entry is plain FR code |
+| Extra tooling afterwards? | FR60/FR81 disassembler (Ghidra `fr60:BE:16:default`); Capstone covers ARM only |
+
 ## 4. Reproduce
 
 ```bash
@@ -198,4 +219,5 @@ change, which is the point: no new key was needed.
 | module CRC + package CRC | all pass on all 9 (`validate_firmware`, strict tag rule) |
 | repack round-trip | `repack_firmware.py --selftest` byte-identical on all 9 |
 | B instruction set | ARM on D5200 / D7100; Fujitsu FR on the other 7 |
+| Fujitsu FR decryption | same `T1/T2/T3` and one XOR as ARM/E4/E5; no extra key or layer — only the disassembler differs |
 | A instruction set | MIPS32 BE on all 9 |

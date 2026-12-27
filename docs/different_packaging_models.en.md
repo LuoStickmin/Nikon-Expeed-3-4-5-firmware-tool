@@ -22,7 +22,7 @@ model year.
 **2026-12-27 update:** all nine tested Expeed 3 DSLR images (D4, D800, D800E, D600, D610,
 D3200, D5200, D7100, Df) are **A** and decrypt with the same XOR tables. Their B modules
 split by instruction set — ARM little-endian (D5200, D7100) vs Fujitsu FR big-endian
-(the other seven) — not by wrapper. See [e3-dslr.en.md](e3-dslr.en.md).
+(the other seven) — not by wrapper. Decryption is identical for both groups (no Fujitsu-specific key); only the disassembler differs (Ghidra FR60/FR81 for FR, Capstone for ARM). See [e3-dslr.en.md](e3-dslr.en.md).
 
 ## 1. Detection
 

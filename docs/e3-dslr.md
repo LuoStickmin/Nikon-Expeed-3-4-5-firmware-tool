@@ -130,6 +130,23 @@ Capstone `CS_ARCH_ARM` + `CS_MODE_ARM | CS_MODE_LITTLE_ENDIAN` 能解出上面�
 两条 `LDI:8` 的立即数不同，但七款的**第一条指令完全一致**：16 位大端 FR 编码，
 用 32 位 ARM/MIPS 解码器读不出合理的指令。
 
+### 3.3 富士通 FR 版要不要单独解密？
+
+不需要。7 款 FR 镜像和 ARM 的两个 E3、以及 Expeed 4/5 走同一次解密：用 `key_all.json` 里未变的
+`T1` / `T2` / `T3` 做同一套 XOR。解出的容器全部通过目录、模块 CRC 和包 CRC；此时 B 模块开头
+直接就是上面的明文 FR 指令（`9f 80 50 00 00 00` …）。没有“富士通专用密钥”，也没有单独的密码
+或解出 FR 代码前还要再剥的一层包装。
+
+不同的是**解密之后**所用工具：FR 代码需要 FR60/FR81 反汇编器（入口序言我们用 Ghidra 的
+`fr60:BE:16:default` SLEIGH 语言解出）。Expeed 4/5 ARM 探针用的 Capstone 没有 FR 后端。
+所以富士通只改变反汇编器的选择，不改变解密步骤。
+
+| 问题 | 回答 |
+| --- | --- |
+| 需要富士通专用 XOR 表/密钥吗？ | 不需要——同一组 `T1/T2/T3`，同一个 `key_all.json` |
+| 到 FR 代码前还有额外解密层吗？ | 没有：body XOR 之后 B 入口已是明文 FR 代码 |
+| 之后还需要什么工具？ | FR60/FR81 反汇编器（Ghidra `fr60:BE:16:default`）；Capstone 只覆盖 ARM |
+
 ## 4. 复现
 
 ```bash
@@ -178,4 +195,5 @@ python repack_firmware.py --key key_all.json --firmware D5200_0103.bin \
 | 模块 CRC + 包 CRC | 9 款全部通过（`validate_firmware`，严格 tag 规则） |
 | 重打包往返 | 9 款 `repack_firmware.py --selftest` 均逐字节相同 |
 | B 指令集 | D5200 / D7100 为 ARM；其余 7 款为富士通 FR |
+| 富士通 FR 解密 | 与 ARM/E4/E5 同一组 `T1/T2/T3`、同一次 XOR；无额外密钥或解密层，只影响反汇编器 |
 | A 指令集 | 9 款均为 MIPS32 大端 |

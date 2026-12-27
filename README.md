@@ -8,7 +8,7 @@
 
 **最近更新 / Recent updates** — 每次改动在顶部追加一条，完整记录见 [CHANGELOG.md](CHANGELOG.md)。
 
-- **2026-12-27** — 向 **Expeed 3** 下放：9 款 Expeed 3 单反（D4、D800、D800E、D600、D610、D3200、D5200、D7100、Df）的最新官方固件全部是 packaging A，用**同一套** `T1/T2/T3` 即可解开；目录、模块与包 CRC 全过，9 款 `repack_firmware.py --selftest` 均逐字节相同。B 主体有**两种指令集**——D5200 / D7100 为小端 ARM，其余 7 款为大端富士通 FR；9 款 A 模块均为 MIPS32 大端。见 [docs/e3-dslr.md](docs/e3-dslr.md)（[EN](docs/e3-dslr.en.md)）；`key_all.json` 现为 21 款机型 / 31 个镜像，新增 `e3_probe.py` 做 ISA 标注。
+- **2026-12-27** — 向 **Expeed 3** 下放：9 款 Expeed 3 单反（D4、D800、D800E、D600、D610、D3200、D5200、D7100、Df）的最新官方固件全部是 packaging A，用**同一套** `T1/T2/T3` 即可解开；目录、模块与包 CRC 全过，9 款 `repack_firmware.py --selftest` 均逐字节相同。B 主体有**两种指令集**——D5200 / D7100 为小端 ARM，其余 7 款为大端富士通 FR；9 款 A 模块均为 MIPS32 大端。见 [docs/e3-dslr.md](docs/e3-dslr.md)（[EN](docs/e3-dslr.en.md)）；`key_all.json` 现为 21 款机型 / 31 个镜像，新增 `e3_probe.py` 做 ISA 标注。7 款富士通 FR 也不需要单独解密——同一套表、同一次 XOR；ISA 只影响反汇编工具（FR 用 Ghidra 的 `fr60:BE:16:default`，ARM 可用 Capstone）。
 - **2026-11-30** — [issue #3](https://github.com/LuoStickmin/Nikon-Expeed-4-and-5-firmware-tool/issues/3) 在真实 D7500 C1.12 镜像上独立复核：`header[0:20] == SHA1(dec_body ‖ K8)` 为 True，`--selftest` 逐字节相同（未刷机）；[VALIDATION_MATRIX.md](VALIDATION_MATRIX.md) 新增“独立复核 / Independent re-runs”与“功能修改回报 / Modification reports”。另有 Discord 手动报告：D3400 的 `K8`（`AF08FBDBB582B587`）可用于修改 LV 超时时长（单点社区证据，未附细节、维护者未复核）。
 - **2026-11-20** — 新增 [docs/d7500-external-verification.md](docs/d7500-external-verification.md)（[EN](docs/d7500-external-verification.en.md)）：与独立 D7500 项目逐项对照；其报告 D7500 的 `K8`（`DC73A05066D1868C`）跨 C 1.10–1.12 通用，已加入 `keys/`（issue [#2](https://github.com/LuoStickmin/Nikon-Expeed-4-and-5-firmware-tool/issues/2)）。
 - **2026-11-16** — 新增 [docs/different_packaging_models.md](docs/different_packaging_models.md)（[EN](docs/different_packaging_models.en.md)）：汇总 A/B/`0x260` 封包、K8 状态、跨项目证据和工具需求。
@@ -260,7 +260,7 @@ c = argmax( cnt[c] + cnt[c ^ 0xFF] )     # 先选 0x00/0xFF 成对的峰
 | D7100 | Expeed 3 | 0105 | `0x00` |
 | Df | Expeed 3 | 0103 | `0x00` |
 
-上表新增的 9 行 Expeed 3 机型（D4、D800、D800E、D600、D610、D3200、D5200、D7100、Df）是 2026-12-27 补入的。它们全是包装 A，用同一套表即可解开，两级 CRC 全过，`repack_firmware.py --selftest` 逐字节相同。它们的 **B 模块分两种指令集**——D5200 / D7100 为小端 ARM，其余 7 款为大端富士通 FR；9 款 A 模块全为 MIPS32 大端。逐模块证据见 [docs/e3-dslr.md](docs/e3-dslr.md)。
+上表新增的 9 行 Expeed 3 机型（D4、D800、D800E、D600、D610、D3200、D5200、D7100、Df）是 2026-12-27 补入的。它们全是包装 A，用同一套表即可解开，两级 CRC 全过，`repack_firmware.py --selftest` 逐字节相同。它们的 **B 模块分两种指令集**——D5200 / D7100 为小端 ARM，其余 7 款为大端富士通 FR；9 款 A 模块全为 MIPS32 大端。逐模块证据见 [docs/e3-dslr.md](docs/e3-dslr.md)。两类机型的解密完全相同（同一组 `T1/T2/T3`、一次 XOR）；FR/ARM 只影响解完之后的反汇编工具（7 款 FR 用 Ghidra 的 `fr60:BE:16:default`，ARM 可用 Capstone）。
 
 `D3400`（0110/0113）与 `D5600`（0120）是 Expeed 4 中的 B 样本：包装方式不是世代属性，逐字节分析见 [docs/d3400-wrapper-b.md](docs/d3400-wrapper-b.md)。
 
