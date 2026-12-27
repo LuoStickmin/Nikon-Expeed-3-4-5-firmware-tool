@@ -4,6 +4,12 @@
 
 > 惯例：`README.md` / `README.en.md` 顶部保留最近 3–5 条摘要，本文件记录完整历史（见 CONTRIBUTING「更新日志惯例」）。
 
+## 2026-12-27
+
+- 向 **Expeed 3** 下放：下载并验证了 9 款 Expeed 3 单反的最新官方固件（D4 1.11、D800/D800E 1.11、D600 1.04、D610 1.04、D3200 1.04、D5200 1.03、D7100 1.05、Df 1.03）。9 款全部是 packaging A，用 `key_all.json` 的同一套 `T1/T2/T3` 即可解开，目录、模块 CRC、包 CRC 全过；`repack_firmware.py --selftest` 9 款全部逐字节相同。`key_all.json` 的 `sources` / `validated` 加入 9 个文件（现为 21 款机型 / 31 个镜像）。
+- 记录 E3 的“两个版本”：D5200 与 D7100 的 B 主体是小端 ARM（5×`ldr pc,[pc,#0x18]` 向量表），其余 7 款为大端富士通 FR（`LDI:32 #0x50000000,R0`）；9 款 A 模块均为 MIPS32 大端。新增 [docs/e3-dslr.md](docs/e3-dslr.md)（[EN](docs/e3-dslr.en.md)）与 `e3_probe.py`。
+- 同步 README / README.en 的标题、badge、§1、§4.1 表（21 款 / 31 个版本）、§4.3 边界与 §7 计数，以及 `VALIDATION_MATRIX.md` 的回归记录条数。
+
 ## 2026-11-30
 
 - 收录 [issue #3](https://github.com/LuoStickmin/Nikon-Expeed-4-and-5-firmware-tool/issues/3)：D7500 C 1.12 的真实镜像独立复核——`header[0:20] == SHA1(dec_body ‖ K8)` 为 True（`K8 = DC73A05066D1868C`），负面对照 `SHA1(dec_body)` / `SHA1(enc_body ‖ K8)` 均不匹配，`--selftest` 输出与输入逐字节相同；**未刷机**。该结果关闭 [docs/d7500-external-verification.md](docs/d7500-external-verification.md) §2 “摘要未经真实头部复核”的缺口。

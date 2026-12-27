@@ -1,4 +1,4 @@
-# Nikon Expeed 4 / 5 DSLR Firmware Unpacking
+# Nikon Expeed 3 / 4 / 5 DSLR Firmware Unpacking
 
 [中文](README.md) · [English](README.en.md)
 
@@ -8,6 +8,7 @@
 
 **Recent updates** — add one entry at the top for every change; full record in [CHANGELOG.md](CHANGELOG.md).
 
+- **2026-12-27** — extended down to **Expeed 3**: all nine Expeed 3 DSLR images (D4, D800, D800E, D600, D610, D3200, D5200, D7100, Df) are packaging A and decrypt with the **same** `T1/T2/T3` tables; directory, module and package CRCs all pass, and `repack_firmware.py --selftest` is bit-identical for all nine. The B main application has **two instruction sets** — ARM little-endian on D5200 / D7100, Fujitsu FR big-endian on the other seven; all A modules are MIPS32 big-endian. See [docs/e3-dslr.en.md](docs/e3-dslr.en.md) ([中文](docs/e3-dslr.md)); `key_all.json` is now 21 models / 31 images, and the new `e3_probe.py` labels the ISA.
 - **2026-11-30** — [issue #3](https://github.com/LuoStickmin/Nikon-Expeed-4-and-5-firmware-tool/issues/3) independently verified the D7500 C1.12 digest on a real image: `header[0:20] == SHA1(dec_body ‖ K8)` is True and `--selftest` is byte-identical (not flashed); [VALIDATION_MATRIX.md](VALIDATION_MATRIX.md) gained "Independent re-runs" and "Modification reports". A separate Discord report says the D3400 `K8` (`AF08FBDBB582B587`) was used to modify the LV timeout (single community data point; no details; not reproduced here).
 - **2026-11-20** — added [docs/d7500-external-verification.en.md](docs/d7500-external-verification.en.md) ([中文](docs/d7500-external-verification.md)): item-by-item cross-check with an independent D7500 project; it reports one `K8` (`DC73A05066D1868C`) covering C 1.10–1.12, now in `keys/` (issue [#2](https://github.com/LuoStickmin/Nikon-Expeed-4-and-5-firmware-tool/issues/2)).
 - **2026-11-16** — added [docs/different_packaging_models.en.md](docs/different_packaging_models.en.md) ([中文](docs/different_packaging_models.md)): A/B/`0x260` packaging, K8 status, cross-project evidence and tooling requirements.
@@ -17,8 +18,8 @@
 > Packaging variants, K8 status and tooling requirements:
 > [docs/different_packaging_models.en.md](docs/different_packaging_models.en.md).
 
-![scope](https://img.shields.io/badge/scope-Expeed%204%2F5%20DSLR-blue)
-![verified](https://img.shields.io/badge/verified-12%20models%20%7C%2022%20images-brightgreen)
+![scope](https://img.shields.io/badge/scope-Expeed%203%2F4%2F5%20DSLR-blue)
+![verified](https://img.shields.io/badge/verified-21%20models%20%7C%2031%20images-brightgreen)
 ![python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
 ![numpy](https://img.shields.io/badge/numpy-required-013243?logo=numpy&logoColor=white)
 ![capstone](https://img.shields.io/badge/capstone-optional-lightgrey)
@@ -43,17 +44,17 @@
 
 ## 1. Project Overview
 
-This repository is a **reproducible research record and toolkit**: given an Expeed 4/5-generation DSLR firmware `.bin`, it recovers the three-layer XOR key tables shared by this generation *without any previously published key*, opens the container, uses the container's own CRC to prove "we decrypted it correctly", then carves each module out; a set of probe scripts then attempt static localization. All conclusions land in `key_all.json` and local unpacking artifacts (`*.dec` / `*.modules/`, not shipped with the repository).
+This repository is a **reproducible research record and toolkit**: given an Expeed 3/4/5-generation DSLR firmware `.bin`, it recovers the three-layer XOR key tables shared by these generations *without any previously published key*, opens the container, uses the container's own CRC to prove "we decrypted it correctly", then carves each module out; a set of probe scripts then attempt static localization. All conclusions land in `key_all.json` and local unpacking artifacts (`*.dec` / `*.modules/`, not shipped with the repository).
 
 Three core conclusions:
 
-1. **The key is a vendor-level static table, not a per-camera or per-version secret.** The three 256-byte tables (`T1` / `T2` / `T3`) in `key_all.json` pass directory validation and both CRC levels on 12 models and 22 firmware versions; the author's four local samples also all re-validate (the samples are not shipped with this repository; see [§8](#8-sample-review)).
+1. **The key is a vendor-level static table, not a per-camera or per-version secret.** The three 256-byte tables (`T1` / `T2` / `T3`) in `key_all.json` pass directory validation and both CRC levels on 21 models and 31 firmware versions; the author's four local samples also all re-validate (the samples are not shipped with this repository; see [§8](#8-sample-review)).
 2. **The encryption is a "byte-wise XOR + 16 MiB periodic" keystream.** No diffusion, no IV, no per-device key; the large runs of `0x00` / `0xFF` padding in the image are themselves known plaintext. This is equivalent to a classical "many-time pad + known plaintext" scenario, and the key can be recovered from ciphertext statistics alone.
 3. **The container ships an almost-never-wrong oracle.** The strict big-endian directory structure + per-module CRC16 + package-wide CRC turns "is the key right?" into a yes/no question; every step of the recovery algorithm is designed around this oracle.
 
 ### 1.1 What this repository can do
 
-- Identify and decrypt Expeed 4/5 DSLR firmware update packages (two header wrappers).
+- Identify and decrypt Expeed 3/4/5 DSLR firmware update packages (two header wrappers; every tested Expeed 3 image is wrapper A).
 - **Blindly recover** key tables from a ciphertext corpus, and only write them to disk after full CRC validation.
 - Parse the module directory and carve out `a*` (Firmware A), `b*` (Firmware B), `_wma_*` (wireless module), and other components.
 - Run preliminary static analysis — entropy, keywords, code density, pointer tables, disassembly — on the carved modules.
@@ -149,7 +150,7 @@ This is why the whole algorithm uses "sector" as its minimum unit.
 
 | Design property | Consequence | Exploited by which step |
 | --- | --- | --- |
-| Single static table shared by the whole generation | Recover once, works on 12 models | Corpus merged across models |
+| Single static table shared across Expeed 3–5 | Recover once, works on 21 models | Corpus merged across models |
 | Period only 16 MiB while images reach 48 MB | Keystream reused | Reuse directly beyond the period |
 | Byte-wise XOR, no diffusion | Plaintext statistics preserved | Fill sectors = known plaintext |
 | Large runs of `0x00` / `0xFF` padding | Abundant known plaintext | Recover T1 / T2 / T3 |
@@ -234,7 +235,7 @@ But it must be emphasized: **CRC is an integrity check, not a signature.** "Stru
 
 ### 4.1 Verified Models and Versions
 
-`key_all.json`'s `sources` records 12 models and 22 firmware versions, all 22 appearing in the `validated` list (per the project's CRC-only validation criterion, see [§9.1](#91-strict-validator-false-positive-on-crcbin-tag)):
+`key_all.json`'s `sources` records 21 models and 31 firmware versions, all 31 appearing in the `validated` list (per the project's CRC-only validation criterion, see [§9.1](#91-strict-validator-false-positive-on-crcbin-tag)):
 
 | Model | Generation (public spec) | Versions included | body offset |
 | --- | --- | --- | --- |
@@ -250,6 +251,17 @@ But it must be emphasized: **CRC is an integrity check, not a signature.** "Stru
 | D750 | Expeed 4 | 0101, 0102, 0111, 0115 | `0x00` |
 | D810 | Expeed 4 | 0102, 0114 | `0x00` |
 | D850 | Expeed 5 | 0101, 0131 | `0x20` |
+| D4 | Expeed 3 | 0111 | `0x00` |
+| D800 | Expeed 3 | 0111 | `0x00` |
+| D800E | Expeed 3 | 0111 | `0x00` |
+| D600 | Expeed 3 | 0104 | `0x00` |
+| D610 | Expeed 3 | 0104 | `0x00` |
+| D3200 | Expeed 3 | 0104 | `0x00` |
+| D5200 | Expeed 3 | 0103 | `0x00` |
+| D7100 | Expeed 3 | 0105 | `0x00` |
+| Df | Expeed 3 | 0103 | `0x00` |
+
+The nine Expeed 3 rows (D4, D800, D800E, D600, D610, D3200, D5200, D7100, Df) were added on 2026-12-27. They are all wrapper A and decrypt with the same tables; both CRC levels pass and `repack_firmware.py --selftest` is bit-identical. Their **B module has two instruction sets** — ARM little-endian on D5200 / D7100, Fujitsu FR big-endian on the other seven — while all nine A modules are MIPS32 big-endian. Evidence and per-module table: [docs/e3-dslr.en.md](docs/e3-dslr.en.md).
 
 `D3400` (0110/0113) and `D5600` (0120) are Expeed 4 wrapper-B samples: the wrapper is not a generation property. See [docs/d3400-wrapper-b.en.md](docs/d3400-wrapper-b.en.md) for the byte-level analysis.
 
@@ -263,9 +275,9 @@ T3  3617957facf8b21a5a3de0f3a1f6f27ca20d72c7208b196b2a8bec3076f39b49
 
 As long as the recovered tables match these three lines, they are considered sourced from the same regression set, and per-image validation is usually unnecessary.
 
-Anyone with any Expeed 4/5 encrypted firmware can run `extract_key_mix.py` and compare against these three hashes to independently determine whether it is the same table set — no original corpus required. Results welcome in the validation matrix.
+Anyone with any Expeed 3/4/5 encrypted firmware can run `extract_key_mix.py` and compare against these three hashes to independently determine whether it is the same table set — no original corpus required. Results welcome in the validation matrix.
 
-Another corroboration: the first 16 bytes of these three tables' SHA-256 match the upstream `extract_key.py`'s `EXPECTED_SHA` exactly (upstream stores only the prefix, see [§11](#11-references)). That is, the tables recovered from the DSLR Expeed 4/5 corpus are the same set recovered by upstream from the Z-series legacy wrapper — Nikon reused the same vendor keys on this class of wrapper.
+Another corroboration: the first 16 bytes of these three tables' SHA-256 match the upstream `extract_key.py`'s `EXPECTED_SHA` exactly (upstream stores only the prefix, see [§11](#11-references)). That is, the tables recovered from the DSLR Expeed 3/4/5 corpus are the same set recovered by upstream from the Z-series legacy wrapper — Nikon reused the same vendor keys on this class of wrapper.
 
 Another witness: the independent D7500 project [noahengelking/nikon-d7500-firmware-notes](https://github.com/noahengelking/nikon-d7500-firmware-notes) drove the same container and both CRC levels on a D7500 C 1.12 image, and its published `self_check` lines are byte-identical to this repository's; it also reports that one D7500 `K8` (`DC73A05066D1868C`) covers C 1.10–1.12. A later independent re-check (issue [#3](https://github.com/LuoStickmin/Nikon-Expeed-4-and-5-firmware-tool/issues/3)) confirmed on a real C1.12 image that `header[0:20] == SHA1(dec_body ‖ K8)` is True and that `--selftest` is byte-identical (not flashed). Item-by-item comparison: [docs/d7500-external-verification.en.md](docs/d7500-external-verification.en.md).
 
@@ -273,7 +285,7 @@ Another witness: the independent D7500 project [noahengelking/nikon-d7500-firmwa
 
 | Input | Detection | Handling | Status |
 | --- | --- | --- | --- |
-| Encrypted original, tag at `0x00` | `raw[0:0x20]` all `0x20` | `HDR=0`, XOR body | ✅ Verified (`D750_0115.bin`) |
+| Encrypted original, tag at `0x00` | `raw[0:0x20]` all `0x20` | `HDR=0`, XOR body | ✅ Verified (`D750_0115.bin`; all nine Expeed 3 images) |
 | Encrypted original, tag at `0x20` | `raw[0x20:0x40]` all `0x20` | `HDR=0x20`, XOR body | ✅ Verified (`D3400_0113.bin`, encrypted B) |
 | **Plaintext container** of the same structure | body directory parses directly | Skip XOR, carve by directory | ✅ Verified (D810 / D850 / D5 samples) |
 | Z-series new wrapper | 32 spaces at `0x260` | Refuse | ❌ Unbroken |
@@ -281,12 +293,12 @@ Another witness: the independent D7500 project [noahengelking/nikon-d7500-firmwa
 
 ### 4.3 Boundaries and Limitations
 
-- **Models not included are unverified.** Models of the same Expeed 4/5 generation but not in the table above, as well as earlier (Expeed 3) or later (Z-series) models, cannot be assumed applicable; try `extract_key_mix.py`, but must pass CRC validation first.
+- **Models not included are unverified.** The nine Expeed 3 DSLR bodies above are now tested; other Expeed 3 platforms (Nikon 1) and later (Z-series) models cannot be assumed applicable; try `extract_key_mix.py`, but must pass CRC validation first.
 - **Key not distinguishing models ≠ container not distinguishing models.** The wrapper A/B difference (32-byte header) must be handled by `HDR` or auto-detection, otherwise decryption is globally misaligned.
 - **Plaintext containers can go through the decryptor.** `decrypt_dslr2.py` validates as a plaintext container first (directory + both CRC levels) and only XORs on failure, so it will not double-XOR a plaintext container.
 - **Limits of repacking.** `repack_firmware.py` can rebuild the directory, recompute module and package CRCs, and re-encrypt according to the input; the result passes `validate_firmware`'s directory/CRC checks. But wrapper B's 32-byte header carries a keyed SHA-1 digest (`K8`); for the six models with a recovered `K8` the digest can be recomputed with `--k8`, otherwise any body change makes it unrecoverable — the tool **refuses to write** (exit 8) unless `--allow-stale-header` is given. **This is not re-signing and does not guarantee the camera accepts it**, so the repository still ships no flashable artifact.
 - **Depends on corpus statistics.** Stages 3/5 assume fill is predominantly `0x00`; if a 64 KiB block is predominantly `0xFF`, manual verification is needed (`fill_t3.py` and CRC enumeration exist for this).
-- **Scheme is determined by wrapper, not by EXPEED generation.** Upstream confirmed Z 8/Z 9 (EXPEED 7) still use the old wrapper, while Z f/Z 5II/Z 50II/Z 6III/ZR use the new scheme; "Expeed 4/5" here is just the customary corpus-scope label and cannot be used to infer model or generation. D3400 is the "E4 + B" example (see [docs/d3400-wrapper-b.en.md](docs/d3400-wrapper-b.en.md)).
+- **Scheme is determined by wrapper, not by EXPEED generation.** Upstream confirmed Z 8/Z 9 (EXPEED 7) still use the old wrapper, while Z f/Z 5II/Z 50II/Z 6III/ZR use the new scheme; "Expeed 3/4/5" here is just the customary corpus-scope label and cannot be used to infer model or generation. D3400 is the "E4 + B" example (see [docs/d3400-wrapper-b.en.md](docs/d3400-wrapper-b.en.md)).
 
 ---
 
@@ -464,7 +476,7 @@ Key points:
 ├── PUBLISH_CHECKLIST.md / ISSUES_TO_CREATE.md / README_TOP_SNIPPET.md
 ├── LICENSE                       # GPL-3.0
 ├── .gitignore                    # firmware/derived artifacts excluded
-├── key_all.json                  # 22-image regression-passing key set (T1/T2/T3 + sources + self_check)
+├── key_all.json                  # 31-image regression-passing key set (T1/T2/T3 + sources + self_check)
 ├── extract_key.py                # blind key recovery (five stages) + full validation
 ├── extract_key_dslr.py           # thin wrapper: HDR=0
 ├── extract_key_mix.py            # mixed-HDR corpus key recovery
@@ -472,6 +484,7 @@ Key points:
 ├── decrypt_dslr.py               # thin wrapper: HDR=0
 ├── decrypt_dslr2.py              # auto-detect HDR + carve modules
 ├── repack_firmware.py            # rebuild directory/CRCs, patch/replace modules, re-encrypt
+├── e3_probe.py                   # Expeed 3 module ISA probe (MIPS32 BE / ARM LE / Fujitsu FR BE)
 ├── fill_t3.py                    # missing blocks: heuristic scoring + combinatorial enumeration
 ├── solve212.py / solve212b.py / solve212c.py   # missing-block pinpoint brute force
 ├── finalize_key.py               # merge corrections, write key_all.json
@@ -509,6 +522,7 @@ Key points:
 | `dump_region.py` | analysis | region hexdump + `0x90xxxxxx` word list |
 | `find_ptrtables.py` | analysis | find ≥4 contiguous `0x90000000..0x90200000` odd words (Thumb function table) |
 | `disasm_vtable.py` | analysis | disassemble vtable slots in a region one by one |
+| `e3_probe.py` | analysis | Expeed 3 ISA probe by first-instruction signature (MIPS32 BE A stub, ARM LE B vector, Fujitsu FR B start) |
 
 > `extract_key.py` and `decrypt_firmware.py` are **copied verbatim** from [WonderLantern/nikon-fw-key-tool](https://github.com/WonderLantern/nikon-fw-key-tool) (GPL-3.0) without modification; the rest are adaptations and research patches by this repository on the DSLR corpus. See [§11](#11-references).
 
@@ -532,6 +546,7 @@ This section, in "what problem were we solving → what was done → what result
 | 11-01 11:07–11:10 | artifact | `decrypt_dslr2.py` → `D750_0115.dec(.modules)` | Auto-detect header and batch-carve modules |
 | 11-01 11:13–11:46 | analysis | `analyze_core.py`, `find_base.py`, `check_base.py`, `scan_addrs.py`, `scan_code.py`, `disasm_thumb.py`, `search_strings.py`, `find_refs.py`, `dump_region.py`, `disasm_vtable.py`, `find_ptrtables.py` | From "can open" to "can localize" |
 | 11-04 13:00–13:30 | new samples | D810 / D850 / D5 plaintext containers and modules | Cross-model re-validation of container structure and module composition |
+| 12-27 | E3 sweep | `e3_probe.py`, [docs/e3-dslr.en.md](docs/e3-dslr.en.md), 9 Expeed 3 samples | Apply the E4/E5 tables to every Expeed 3 DSLR; B splits into ARM / Fujitsu FR |
 
 ### 7.2 Stage 0: Understand the container first
 
@@ -547,7 +562,7 @@ This section, in "what problem were we solving → what was done → what result
 
 **Approach**: The five stages of `extract_key.py` ([§3.3](#33-five-stage-recovery-algorithm)).
 
-**Result**: `T1/T2/T3` obtained, and all 22 images pass directory + CRC validation.
+**Result**: `T1/T2/T3` obtained, and all 31 images pass directory + CRC validation.
 
 **Key judgments**:
 
@@ -567,7 +582,7 @@ This section, in "what problem were we solving → what was done → what result
 
 **Result**: `D750_0115.bin` (wrapper A) decrypts to 3 modules, all module CRC and package CRC pass; D810/D850/D5 modules match direct directory carving byte-for-byte (verified in this review).
 
-**Key judgment**: Phase anchored at the space tag, not the file's first byte, so the two wrappers share one table set. This judgment was later validated by `key_all.json`'s 22 mixed `header: 0 / 32` records.
+**Key judgment**: Phase anchored at the space tag, not the file's first byte, so the two wrappers share one table set. This judgment was later validated by `key_all.json`'s 31 mixed `header: 0 / 32` records.
 
 ### 7.5 Stage 3: Fill key holes
 
@@ -602,7 +617,7 @@ This stage has no I/O contract, it is all probes. Actual observations on `D750_0
 
 ### 7.7 Stage summary and open items
 
-- ✅ Key recovery and key-set finalization (`key_all.json`, 22-image regression).
+- ✅ Key recovery and key-set finalization (`key_all.json`, 31-image regression).
 - ✅ Auto-detection and artifact generation for two header wrappers.
 - ✅ Module-level unpacking: Firmware A / B / wireless module / auxiliary small images.
 - ⚠️ String cross-reference not closed: literal pointers all miss, suspect relocation, pointer table, or runtime write.
@@ -664,6 +679,13 @@ Module naming pattern: `a<platform>_<version>` / `b<platform>_<version>`. D750's
 - `_wt5160_.bin`'s first 32 bytes are ` 061WT-5` + padding; from `0x20` is standard gzip (`1f 8b 08`). Decompression yields 37,847,040 bytes, starting with `fw_data.bin`, containing `ARMv7 Processor`. This indicates **another compression layer nested in the container**; this repository does not expand it further.
 - `_wma_*` is not WMA audio, it is **WLAN/Bluetooth module firmware**: D750 version has `WLAN1`, `wlanapi_init()`; D850 version is additionally wrapped in ST's `DfuSe`.
 - The strict validator's false positive on `D750_0115.bin` occurs only on the `_wma` entry's 8-byte `tag` (value `crc.bin`). All other fields (count, dirsize, module chain, module CRC, package CRC) are all correct.
+
+### 8.4 Expeed 3 sweep (2026-12-27)
+
+Nine official Expeed 3 DSLR payloads were run through the same `validate_firmware` flow: all
+nine are wrapper A and pass every CRC with the unchanged `T1/T2/T3` tables; their A modules
+are MIPS32 big-endian and their B modules are ARM little-endian for D5200 / D7100 or Fujitsu
+FR big-endian for the other seven. Full table: [docs/e3-dslr.en.md](docs/e3-dslr.en.md).
 
 ---
 

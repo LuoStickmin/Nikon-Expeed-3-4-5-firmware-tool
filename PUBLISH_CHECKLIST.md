@@ -37,8 +37,8 @@
 
 ## 推广（发布后第一周）/ Promotion (week 1 after release)
 
-- [ ] r/ReverseEngineering 发帖：讲「从密文统计盲恢复 + 两级 CRC 当 oracle + 22 镜像回归」，不只丢链接
-      Post to r/ReverseEngineering: tell the story (blind recovery + two-level CRC oracle + 22-image regression), not just a link
+- [ ] r/ReverseEngineering 发帖：讲「从密文统计盲恢复 + 两级 CRC 当 oracle + 31 镜像回归」，不只丢链接
+      Post to r/ReverseEngineering: tell the story (blind recovery + two-level CRC oracle + 31-image regression), not just a link
 - [ ] NikonHacker / `simeonpilgrim/nikon-firmware-tools` 相关讨论区
       NikonHacker / related `simeonpilgrim/nikon-firmware-tools` discussion
 - [ ] 向 `AL-255/Awesome-Camera-Hacking` 提 PR · PR to `AL-255/Awesome-Camera-Hacking`

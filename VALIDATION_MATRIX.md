@@ -1,7 +1,7 @@
 # 验证矩阵 / Validation Matrix
 
 本表记录 **独立第三方** 用 `key_all.json` 验证过的机型与版本。
-维护者自己的 22 条回归记录见 README §4.1，不重复列入。
+维护者自己的 31 条回归记录见 README §4.1，不重复列入。
 
 **如何加一行**：按 [验证回报模板](../../issues/new?template=validation-report.yml) 提交 issue，
 `self_check` 三行与 README §4.1 一致即可。
@@ -57,7 +57,7 @@ If `self_check` differs from README §4.1, record it here too — this may be a 
 # Validation Matrix
 
 This table records models and versions **independently verified by third parties** against `key_all.json`.
-The maintainer's own 22 regression records are in README §4.1 and are not repeated here.
+The maintainer's own 31 regression records are in README §4.1 and are not repeated here.
 
 **How to add a row**: submit an issue using the
 [validation report template](../../issues/new?template=validation-report.yml);

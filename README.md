@@ -1,4 +1,4 @@
-# Nikon Expeed 4 / 5 单反固件解包
+# Nikon Expeed 3 / 4 / 5 单反固件解包
 
 [中文](README.md) · [English](README.en.md)
 
@@ -8,6 +8,7 @@
 
 **最近更新 / Recent updates** — 每次改动在顶部追加一条，完整记录见 [CHANGELOG.md](CHANGELOG.md)。
 
+- **2026-12-27** — 向 **Expeed 3** 下放：9 款 Expeed 3 单反（D4、D800、D800E、D600、D610、D3200、D5200、D7100、Df）的最新官方固件全部是 packaging A，用**同一套** `T1/T2/T3` 即可解开；目录、模块与包 CRC 全过，9 款 `repack_firmware.py --selftest` 均逐字节相同。B 主体有**两种指令集**——D5200 / D7100 为小端 ARM，其余 7 款为大端富士通 FR；9 款 A 模块均为 MIPS32 大端。见 [docs/e3-dslr.md](docs/e3-dslr.md)（[EN](docs/e3-dslr.en.md)）；`key_all.json` 现为 21 款机型 / 31 个镜像，新增 `e3_probe.py` 做 ISA 标注。
 - **2026-11-30** — [issue #3](https://github.com/LuoStickmin/Nikon-Expeed-4-and-5-firmware-tool/issues/3) 在真实 D7500 C1.12 镜像上独立复核：`header[0:20] == SHA1(dec_body ‖ K8)` 为 True，`--selftest` 逐字节相同（未刷机）；[VALIDATION_MATRIX.md](VALIDATION_MATRIX.md) 新增“独立复核 / Independent re-runs”与“功能修改回报 / Modification reports”。另有 Discord 手动报告：D3400 的 `K8`（`AF08FBDBB582B587`）可用于修改 LV 超时时长（单点社区证据，未附细节、维护者未复核）。
 - **2026-11-20** — 新增 [docs/d7500-external-verification.md](docs/d7500-external-verification.md)（[EN](docs/d7500-external-verification.en.md)）：与独立 D7500 项目逐项对照；其报告 D7500 的 `K8`（`DC73A05066D1868C`）跨 C 1.10–1.12 通用，已加入 `keys/`（issue [#2](https://github.com/LuoStickmin/Nikon-Expeed-4-and-5-firmware-tool/issues/2)）。
 - **2026-11-16** — 新增 [docs/different_packaging_models.md](docs/different_packaging_models.md)（[EN](docs/different_packaging_models.en.md)）：汇总 A/B/`0x260` 封包、K8 状态、跨项目证据和工具需求。
@@ -16,8 +17,8 @@
 
 > 封包差异、K8 状态与工具需求速查：[docs/different_packaging_models.md](docs/different_packaging_models.md)。
 
-![scope](https://img.shields.io/badge/scope-Expeed%204%2F5%20DSLR-blue)
-![verified](https://img.shields.io/badge/verified-12%20models%20%7C%2022%20images-brightgreen)
+![scope](https://img.shields.io/badge/scope-Expeed%203%2F4%2F5%20DSLR-blue)
+![verified](https://img.shields.io/badge/verified-21%20models%20%7C%2031%20images-brightgreen)
 ![python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
 ![numpy](https://img.shields.io/badge/numpy-required-013243?logo=numpy&logoColor=white)
 ![capstone](https://img.shields.io/badge/capstone-optional-lightgrey)
@@ -42,17 +43,17 @@
 
 ## 1. 项目概览
 
-本仓库是一份**可复现的研究记录与工具集**：拿到 Nikon Expeed 4/5 世代单反的固件 `.bin` 后，在不借助任何已公开密钥的前提下，恢复出这一代共用的三层 XOR 密钥表，解开容器，用容器自带的 CRC 证明“解对了”，再把每个模块切出来；之后用一组探针脚本尝试做静态定位。所有结论都落在 `key_all.json` 与本地解包产物（`*.dec` / `*.modules/`，不随仓库分发）上。
+本仓库是一份**可复现的研究记录与工具集**：拿到 Nikon Expeed 3/4/5 世代单反的固件 `.bin` 后，在不借助任何已公开密钥的前提下，恢复出这几代共用的三层 XOR 密钥表，解开容器，用容器自带的 CRC 证明“解对了”，再把每个模块切出来；之后用一组探针脚本尝试做静态定位。所有结论都落在 `key_all.json` 与本地解包产物（`*.dec` / `*.modules/`，不随仓库分发）上。
 
 三条核心结论：
 
-1. **密钥是厂商级的静态表，而不是逐机、逐版本的秘密。** `key_all.json` 中三张 256 字节的表（`T1` / `T2` / `T3`）在 12 款机型、22 个固件版本上全部通过目录校验与两级 CRC；作者在本地的 4 份样本上也全部复核通过（样本不随仓库分发，见 [§8](#8-样本复核)）。
+1. **密钥是厂商级的静态表，而不是逐机、逐版本的秘密。** `key_all.json` 中三张 256 字节的表（`T1` / `T2` / `T3`）在 21 款机型、31 个固件版本上全部通过目录校验与两级 CRC；作者在本地的 4 份样本上也全部复核通过（样本不随仓库分发，见 [§8](#8-样本复核)）。
 2. **加密是“逐字节 XOR + 16 MiB 周期”的密钥流。** 没有扩散、没有 IV、没有每台机器的密钥；镜像里大量 `0x00` / `0xFF` 填充本身就是已知明文。这等价于一个“多次一密 + 已知明文”的古典场景，密钥可以只从密文统计中恢复。
 3. **容器自带一个几乎不会误判的判定器。** 大端目录的严格结构 + 每个模块的 CRC16 + 覆盖全体的包 CRC，把“密钥对不对”变成一个是非题；恢复算法的每一步都是围绕这个判定器设计的。
 
 ### 1.1 本仓库能做什么
 
-- 识别并解密 Expeed 4/5 单反的固件更新包（两种头部包装）。
+- 识别并解密 Expeed 3/4/5 单反的固件更新包（两种头部包装；已测 Expeed 3 全为包装 A）。
 - 从密文语料中**盲恢复**密钥表，并用 CRC 全量验证后才落盘。
 - 解析模块目录，切出 `a*`（Firmware A）、`b*`（Firmware B）、`_wma_*`（无线模块）等组件。
 - 对解出的模块做熵、关键字、代码密度、指针表、反汇编等初步静态分析。
@@ -148,7 +149,7 @@ K(s + p) = T1[p] ^ C(s),   C(s) = T2[(s>>8)&0xFF] ^ T3[(s>>16)&0xFF]
 
 | 设计特征 | 后果 | 被哪一步利用 |
 | --- | --- | --- |
-| 全系共用一套静态表 | 一次恢复，通刷 12 款机型 | 语料跨机型合并 |
+| 全系共用一套静态表 | 一次恢复，通刷 21 款机型 | 语料跨机型合并 |
 | 周期只有 16 MiB，而镜像可达 48 MB | 密钥流被重复使用 | 越界部分直接复用 |
 | 逐字节 XOR、无扩散 | 明文的统计特征原样保留 | 填充扇区 = 已知明文 |
 | 大量 `0x00` / `0xFF` 填充 | 存在大量已知明文 | 恢复 T1 / T2 / T3 |
@@ -233,7 +234,7 @@ c = argmax( cnt[c] + cnt[c ^ 0xFF] )     # 先选 0x00/0xFF 成对的峰
 
 ### 4.1 已验证的机型与版本
 
-`key_all.json` 的 `sources` 记录了 12 款机型、22 个固件版本，且 22 条全部出现在 `validated` 列表中（按项目内的 CRC-only 校验口径，见 [§9.1](#91-严格校验器对-crcbin-标签误报)）：
+`key_all.json` 的 `sources` 记录了 21 款机型、31 个固件版本，且 31 条全部出现在 `validated` 列表中（按项目内的 CRC-only 校验口径，见 [§9.1](#91-严格校验器对-crcbin-标签误报)）：
 
 | 机型 | 世代（公开规格） | 收录版本 | body 偏移 |
 | --- | --- | --- | --- |
@@ -249,6 +250,17 @@ c = argmax( cnt[c] + cnt[c ^ 0xFF] )     # 先选 0x00/0xFF 成对的峰
 | D750 | Expeed 4 | 0101、0102、0111、0115 | `0x00` |
 | D810 | Expeed 4 | 0102、0114 | `0x00` |
 | D850 | Expeed 5 | 0101、0131 | `0x20` |
+| D4 | Expeed 3 | 0111 | `0x00` |
+| D800 | Expeed 3 | 0111 | `0x00` |
+| D800E | Expeed 3 | 0111 | `0x00` |
+| D600 | Expeed 3 | 0104 | `0x00` |
+| D610 | Expeed 3 | 0104 | `0x00` |
+| D3200 | Expeed 3 | 0104 | `0x00` |
+| D5200 | Expeed 3 | 0103 | `0x00` |
+| D7100 | Expeed 3 | 0105 | `0x00` |
+| Df | Expeed 3 | 0103 | `0x00` |
+
+上表新增的 9 行 Expeed 3 机型（D4、D800、D800E、D600、D610、D3200、D5200、D7100、Df）是 2026-12-27 补入的。它们全是包装 A，用同一套表即可解开，两级 CRC 全过，`repack_firmware.py --selftest` 逐字节相同。它们的 **B 模块分两种指令集**——D5200 / D7100 为小端 ARM，其余 7 款为大端富士通 FR；9 款 A 模块全为 MIPS32 大端。逐模块证据见 [docs/e3-dslr.md](docs/e3-dslr.md)。
 
 `D3400`（0110/0113）与 `D5600`（0120）是 Expeed 4 中的 B 样本：包装方式不是世代属性，逐字节分析见 [docs/d3400-wrapper-b.md](docs/d3400-wrapper-b.md)。
 
@@ -262,7 +274,7 @@ T3  3617957facf8b21a5a3de0f3a1f6f27ca20d72c7208b196b2a8bec3076f39b49
 
 只要恢复出的表与这三行一致，即可认为与回归集同源，通常不必再逐镜像验证。
 
-另一个佐证：这三张表的 SHA-256 前 16 字节与上游 `extract_key.py` 的 `EXPECTED_SHA` 完全一致（上游只存前缀，见 [§11](#11-参考与延伸)）。也就是说，DSLR 的 Expeed 4/5 语料恢复出的表，与上游从 Z 系列 legacy 包装恢复出的表是同一组——Nikon 在这一类包装上复用了同一套厂商密钥。
+另一个佐证：这三张表的 SHA-256 前 16 字节与上游 `extract_key.py` 的 `EXPECTED_SHA` 完全一致（上游只存前缀，见 [§11](#11-参考与延伸)）。也就是说，DSLR 的 Expeed 3/4/5 语料恢复出的表，与上游从 Z 系列 legacy 包装恢复出的表是同一组——Nikon 在这一类包装上复用了同一套厂商密钥。
 
 还有一个旁证：独立的 D7500 项目 [noahengelking/nikon-d7500-firmware-notes](https://github.com/noahengelking/nikon-d7500-firmware-notes) 在 D7500（C 1.12）上跑通了同一容器与两级 CRC，其公布的 `self_check` 三行与本仓库逐字一致；该项目还报告 D7500 的 `K8`（`DC73A05066D1868C`）跨 C 1.10–1.12 通用。另一次独立复核（issue [#3](https://github.com/LuoStickmin/Nikon-Expeed-4-and-5-firmware-tool/issues/3)）在真实 C1.12 镜像上确认 `header[0:20] == SHA1(dec_body ‖ K8)` 为 True，`--selftest` 与输入逐字节相同（未刷机）。逐项对照见 [docs/d7500-external-verification.md](docs/d7500-external-verification.md)。
 
@@ -270,7 +282,7 @@ T3  3617957facf8b21a5a3de0f3a1f6f27ca20d72c7208b196b2a8bec3076f39b49
 
 | 输入 | 识别方式 | 处理 | 状态 |
 | --- | --- | --- | --- |
-| 加密原镜像，标签在 `0x00` | `raw[0:0x20]` 全为 `0x20` | `HDR=0`，XOR body | ✅ 已验证（`D750_0115.bin`） |
+| 加密原镜像，标签在 `0x00` | `raw[0:0x20]` 全为 `0x20` | `HDR=0`，XOR body | ✅ 已验证（`D750_0115.bin`；9 款 Expeed 3 镜像全部） |
 | 加密原镜像，标签在 `0x20` | `raw[0x20:0x40]` 全为 `0x20` | `HDR=0x20`，XOR body | ✅ 已验证（`D3400_0113.bin`，加密 B） |
 | 同一结构的**明文容器** | body 的目录可直接解析 | 跳过 XOR，按目录切片 | ✅ 已验证（`D810` / `D850` / `D5` 样本） |
 | Z 系列新包装 | `0x260` 处有 32 空格 | 拒绝 | ❌ 未破 |
@@ -278,12 +290,12 @@ T3  3617957facf8b21a5a3de0f3a1f6f27ca20d72c7208b196b2a8bec3076f39b49
 
 ### 4.3 边界与限制
 
-- **未收录的机型未验证。** 与 Expeed 4/5 同世代但不在上表的机型、以及更早（Expeed 3）或更晚（Z 系列）的机型，都不能假定适用；可以拿 `extract_key_mix.py` 试，但必须先过 CRC 验收。
+- **未收录的机型未验证。** 上表已纳入 9 款 Expeed 3 单反；其它 Expeed 3 平台（Nikon 1）与更晚的 Z 系列机型都不能假定适用；可以拿 `extract_key_mix.py` 试，但必须先过 CRC 验收。
 - **不区分机型的密钥 ≠ 不区分机型的容器。** 包装 A/B 的差异（32 字节头部）必须由 `HDR` 或自动识别处理，否则解密会整体错位。
 - **明文容器可以直接跑解密器。** `decrypt_dslr2.py` 先按明文容器完整校验（目录 + 两级 CRC），失败才 XOR，因此不会把明文容器二次 XOR。
 - **重打包的边界。** `repack_firmware.py` 可以重建目录、重算模块 CRC 与包 CRC、按输入重新加密，产物能通过 `validate_firmware` 的目录/CRC 校验；但包装 B 的 32 字节头部含带密钥的 SHA-1 摘要（`K8`），`K8` 已恢复的机型可用 `--k8` 在 body 改变后重算摘要；未恢复的机型则无法重算——工具默认**拒绝写盘**（exit 8），确需保留旧摘要时加 `--allow-stale-header`。**这不等于重签名，也不保证相机接受**，因此仓库仍不提供刷机产物。
 - **依赖语料的统计前提。** 阶段 3/5 假定填充以 `0x00` 为主；若某个 64 KiB 块以 `0xFF` 填充为主，需人工核对（`fill_t3.py` 与 CRC 枚举就是为此准备的）。
-- **方案由包装决定，不由 EXPEED 世代决定。** 上游已确认 Z 8/Z 9（EXPEED 7）仍用旧包装，而 Z f/Z 5II/Z 50II/Z 6III/ZR 是新方案；本仓库用“Expeed 4/5”只是语料范围的习惯叫法，不能据此反推机型或世代。D3400 就是“E4 + B”的实例（见 [docs/d3400-wrapper-b.md](docs/d3400-wrapper-b.md)）。
+- **方案由包装决定，不由 EXPEED 世代决定。** 上游已确认 Z 8/Z 9（EXPEED 7）仍用旧包装，而 Z f/Z 5II/Z 50II/Z 6III/ZR 是新方案；本仓库用“Expeed 3/4/5”只是语料范围的习惯叫法，不能据此反推机型或世代。D3400 就是“E4 + B”的实例（见 [docs/d3400-wrapper-b.md](docs/d3400-wrapper-b.md)）。
 
 ---
 
@@ -460,7 +472,7 @@ python repack_firmware.py --key key_all.json --firmware D850_0131.bin \
 ├── PUBLISH_CHECKLIST.md / ISSUES_TO_CREATE.md / README_TOP_SNIPPET.md
 ├── LICENSE                       # GPL-3.0
 ├── .gitignore                    # 忽略固件与派生产物
-├── key_all.json                  # 22 镜像回归通过的密钥集（T1/T2/T3 + sources + self_check）
+├── key_all.json                  # 31 镜像回归通过的密钥集（T1/T2/T3 + sources + self_check）
 ├── extract_key.py                # 密钥盲恢复（五阶段）+ 全量验收
 ├── extract_key_dslr.py           # 薄封装：HDR=0
 ├── extract_key_mix.py            # 混合 HDR 语料的密钥恢复
@@ -468,6 +480,7 @@ python repack_firmware.py --key key_all.json --firmware D850_0131.bin \
 ├── decrypt_dslr.py               # 薄封装：HDR=0
 ├── decrypt_dslr2.py              # 自动识别 HDR + 切模块
 ├── repack_firmware.py            # 重建目录/两级 CRC、替换或修补模块、按需重加密
+├── e3_probe.py                   # 按首条指令字节给 Expeed 3 模块分类（MIPS32 / ARM / FR）
 ├── fill_t3.py                    # 缺块：启发式打分 + 组合枚举
 ├── solve212.py / solve212b.py / solve212c.py   # 缺块定点暴力（三种校验器）
 ├── finalize_key.py               # 合并修正值，写出 key_all.json
@@ -505,6 +518,7 @@ python repack_firmware.py --key key_all.json --firmware D850_0131.bin \
 | `dump_region.py` | 分析 | 指定区域 hexdump + `0x90xxxxxx` 字列表 |
 | `find_ptrtables.py` | 分析 | 找连续 ≥4 个 `0x90000000..0x90200000` 且为奇数的字（Thumb 函数表） |
 | `disasm_vtable.py` | 分析 | 对区域内的 vtable 槽逐个反汇编 |
+| `e3_probe.py` | 分析 | 按首条指令字节做 Expeed 3 ISA 探针（MIPS32 大端 A 桩、ARM 小端 B 向量、富士通 FR B 开头） |
 
 > `extract_key.py` 与 `decrypt_firmware.py` **原样引自** [WonderLantern/nikon-fw-key-tool](https://github.com/WonderLantern/nikon-fw-key-tool)（GPL-3.0），未做修改；其余脚本是本仓库在 DSLR 语料上的适配与研究补丁。详见 [§11](#11-参考与延伸)。
 
@@ -528,6 +542,7 @@ python repack_firmware.py --key key_all.json --firmware D850_0131.bin \
 | 11-01 11:07–11:10 | 产物 | `decrypt_dslr2.py` → `D750_0115.dec(.modules)` | 自动识别头部并批量切模块 |
 | 11-01 11:13–11:46 | 分析 | `analyze_core.py`、`find_base.py`、`check_base.py`、`scan_addrs.py`、`scan_code.py`、`disasm_thumb.py`、`search_strings.py`、`find_refs.py`、`dump_region.py`、`disasm_vtable.py`、`find_ptrtables.py` | 从“能解开”走向“能定位” |
 | 11-04 13:00–13:30 | 新样本 | `D810` / `D850` / `D5` 的明文容器与模块 | 换机型复核容器结构与模块组成 |
+| 12-27 | E3 扫测 | `e3_probe.py`、[docs/e3-dslr.md](docs/e3-dslr.md)、9 个 Expeed 3 样本 | 用 E4/E5 表扫全部 Expeed 3 单反；B 分 ARM / 富士通 FR |
 
 ### 7.2 阶段 0：先看懂容器
 
@@ -543,7 +558,7 @@ python repack_firmware.py --key key_all.json --firmware D850_0131.bin \
 
 **做法**：`extract_key.py` 的五阶段（[§3.3](#33-五阶段恢复算法)）。
 
-**结果**：得到 `T1/T2/T3`，且 22 条镜像全部通过目录 + CRC 验收。
+**结果**：得到 `T1/T2/T3`，且 31 条镜像全部通过目录 + CRC 验收。
 
 **关键判断**：
 
@@ -563,7 +578,7 @@ python repack_firmware.py --key key_all.json --firmware D850_0131.bin \
 
 **结果**：`D750_0115.bin`（包装 A）解出 3 个模块，模块 CRC 与包 CRC 全过；`D810/D850/D5` 的模块与按目录直接切片得到的文件逐字节一致（本次复核实测）。
 
-**关键判断**：相位锚在空格标签而不是文件首字节，所以两种包装共用一套表。这个判断后来被 `key_all.json` 中 22 条混合 `header: 0 / 32` 的记录验证。
+**关键判断**：相位锚在空格标签而不是文件首字节，所以两种包装共用一套表。这个判断后来被 `key_all.json` 中 31 条混合 `header: 0 / 32` 的记录验证。
 
 ### 7.5 阶段 3：补密钥的空洞
 
@@ -598,7 +613,7 @@ python repack_firmware.py --key key_all.json --firmware D850_0131.bin \
 
 ### 7.7 阶段小结与未完成项
 
-- ✅ 密钥恢复与密钥集固化（`key_all.json`，22 镜像回归）。
+- ✅ 密钥恢复与密钥集固化（`key_all.json`，31 镜像回归）。
 - ✅ 两种头部包装的自动识别与产物生成。
 - ✅ 模块级解包：Firmware A / B / 无线模块 / 附属小镜像。
 - ⚠️ 字符串交叉引用未闭环：字面量指针零命中，怀疑存在重定位、指针表或运行时写入。
@@ -660,6 +675,12 @@ D5__0150.bin   db8103e64d9f3c16391a5f7bde8a79cd1a59d78858e9c57871e325eb98df3ed1
 - `_wt5160_.bin` 的前 32 字节是 ` 061WT-5` + 填充，`0x20` 起是标准 gzip（`1f 8b 08`）。解压得到 37,847,040 字节，开头为 `fw_data.bin`，内容里能找到 `ARMv7 Processor`。说明**容器里还套着一层压缩组件**；本仓库没有继续展开它。
 - `_wma_*` 并不是 WMA 音频，而是 **WLAN/Bluetooth 模块固件**：D750 版本里有 `WLAN1`、`wlanapi_init()`；D850 版本外面还包了一层 ST 的 `DfuSe`。
 - 严格校验器对 `D750_0115.bin` 的误报只发生在 `_wma` 条目的 8 字节 `tag`（值为 `crc.bin`）。其余字段（count、dirsize、模块链、模块 CRC、包 CRC）全部正确。
+
+### 8.4 Expeed 3 扫测（2026-12-27）
+
+9 条 Expeed 3 单反官方 payload 走同一套 `validate_firmware` 流程：全部是包装 A，用未变的
+`T1/T2/T3` 表通过全部 CRC；A 模块为 MIPS32 大端，B 模块在 D5200 / D7100 是 ARM 小端，其余 7 款是
+富士通 FR 大端。完整表见 [docs/e3-dslr.md](docs/e3-dslr.md)。
 
 ---
 

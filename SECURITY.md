@@ -2,7 +2,7 @@
 
 ## 项目定位
 
-本仓库是 **Nikon Expeed 4/5 单反固件容器的互操作性研究记录**。产出是：
+本仓库是 **Nikon Expeed 3/4/5 单反固件容器的互操作性研究记录**。产出是：
 
 - 从密文统计中恢复的三层 XOR 密钥表（`key_all.json`）
 - 解密 / 目录解析 / 模块切片脚本
@@ -43,7 +43,7 @@
 
 ## Project positioning
 
-This repository is an **interoperability research record for Nikon Expeed 4/5 firmware containers**. Its outputs are:
+This repository is an **interoperability research record for Nikon Expeed 3/4/5 firmware containers**. Its outputs are:
 
 - The three-layer XOR key tables recovered from ciphertext statistics (`key_all.json`)
 - Decryption / directory parsing / module carving scripts

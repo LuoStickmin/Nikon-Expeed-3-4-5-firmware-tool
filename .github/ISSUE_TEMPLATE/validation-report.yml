@@ -1,5 +1,5 @@
 name: 固件验证回报 / Firmware validation report
-description: 用 key_all.json 验证你手上的 Expeed 4/5 固件，回报 self_check · Validate your Expeed 4/5 firmware against key_all.json and report self_check
+description: 用 key_all.json 验证你手上的 Expeed 3/4/5 固件，回报 self_check · Validate your Expeed 3/4/5 firmware against key_all.json and report self_check
 title: "[验证/Validation] <机型/Model> <版本/Version>"
 labels: ["validation"]
 body:

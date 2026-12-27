@@ -224,9 +224,9 @@ README §9.5 mentions plaintext containers get double-XORed by `decrypt_dslr2.py
 
 ### 背景 / Background
 
-`key_all.json` 的回归集覆盖 12 机型 22 版本，但全部来自维护者语料。见 `VALIDATION_MATRIX.md`。
+`key_all.json` 的回归集覆盖 21 机型 31 版本，但全部来自维护者语料。见 `VALIDATION_MATRIX.md`。
 
-`key_all.json`'s regression set covers 12 models 22 versions, but all from the maintainer's corpus. See `VALIDATION_MATRIX.md`.
+`key_all.json`'s regression set covers 21 models 31 versions, but all from the maintainer's corpus. See `VALIDATION_MATRIX.md`.
 
 ### 期望产出 / Expected output
 

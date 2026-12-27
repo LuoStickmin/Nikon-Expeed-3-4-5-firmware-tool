@@ -1,7 +1,7 @@
 # Packaging Variants, K8 Status and Tooling Requirements
 
 > Recorded: 2026-11-16  
-> Scope: Nikon Expeed 4/5 DSLR firmware containers; Z-series packaging is only
+> Scope: Nikon Expeed 3/4/5 DSLR firmware containers; Z-series packaging is only
 > identified and rejected  
 > Read-only analysis summary; **no firmware, decrypted modules, key files or
 > flashable images are included**
@@ -12,12 +12,17 @@
 
 | Type | 32-space label | Body starts | Extra check | Examples |
 | --- | --- | --- | --- | --- |
-| **A** | `0x00` | `0x00` | none | D4S/D5300/D5500/D7200/D750/D810/D810A |
+| **A** | `0x00` | `0x00` | none | D4S/D5300/D5500/D7200/D750/D810/D810A; all nine Expeed 3 DSLRs |
 | **B** | `0x20` | `0x20` | `SHA1(body ‖ K8)` in 20 B | D3400/D5600 (Expeed 4); D850/D5/D500/D7500 (Expeed 5) |
 | **new** | `0x260` | `0x260` | plaintext header, payload cipher unbroken | Z 5II / Z 50II / Z 6III / ZR class |
 
 Detect from the **32 `0x20` spaces** in the file, never from the generation or
 model year.
+
+**2026-12-27 update:** all nine tested Expeed 3 DSLR images (D4, D800, D800E, D600, D610,
+D3200, D5200, D7100, Df) are **A** and decrypt with the same XOR tables. Their B modules
+split by instruction set — ARM little-endian (D5200, D7100) vs Fujitsu FR big-endian
+(the other seven) — not by wrapper. See [e3-dslr.en.md](e3-dslr.en.md).
 
 ## 1. Detection
 

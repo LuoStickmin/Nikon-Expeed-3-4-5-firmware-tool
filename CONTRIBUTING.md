@@ -7,7 +7,7 @@
 按门槛从低到高：
 
 1. **验证回报（最低门槛，最有价值）**
-   你手上只要有任意一款 Expeed 4/5 单反的加密 `.bin`，就能参与：
+   你手上只要有任意一款 Expeed 3/4/5 单反的加密 `.bin`，就能参与：
 
    ```bash
    python extract_key_mix.py --firmware-dir <你的目录> --out key_check.json
@@ -110,7 +110,7 @@ Thanks for your interest. This is a **research** project; contributions are not 
 From lowest to highest barrier:
 
 1. **Validation reports (lowest barrier, highest value)**
-   If you have any encrypted Expeed 4/5 `.bin`, you can participate:
+   If you have any encrypted Expeed 3/4/5 `.bin`, you can participate:
 
    ```bash
    python extract_key_mix.py --firmware-dir <your-dir> --out key_check.json
